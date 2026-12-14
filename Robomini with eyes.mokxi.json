@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "name": "Robomini with eyes",
+  "parts": [
+    {
+      "id": "nano1",
+      "type": "nano",
+      "props": {},
+      "x": 420,
+      "y": -60,
+      "rot": 0
+    },
+    {
+      "id": "ssd13061",
+      "type": "ssd1306",
+      "props": {
+        "address": 60
+      },
+      "x": 880,
+      "y": -20,
+      "rot": 0
+    },
+    {
+      "id": "ky0381",
+      "type": "ky038",
+      "props": {
+        "threshold": 0.505,
+        "sensitivity": -44
+      },
+      "x": 260,
+      "y": -220,
+      "rot": 0
+    }
+  ],
+  "wires": [
+    {
+      "id": "w3",
+      "from": "nano1:A4",
+      "to": "ssd13061:SDA",
+      "color": "#1f9d55",
+      "bends": [
+        {
+          "x": 700,
+          "y": 120
+        },
+        {
+          "x": 700,
+          "y": -180
+        },
+        {
+          "x": 1000,
+          "y": -180
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "from": "nano1:A5",
+      "to": "ssd13061:SCL",
+      "color": "#e8a33d",
+      "bends": [
+        {
+          "x": 620,
+          "y": 100
+        },
+        {
+          "x": 620,
+          "y": -140
+        },
+        {
+          "x": 980,
+          "y": -140
+        }
+      ]
+    },
+    {
+      "id": "w1",
+      "from": "ssd13061:GND",
+      "to": "nano1:GNDb",
+      "color": "#e8a33d",
+      "bends": [
+        {
+          "x": 940,
+          "y": -60
+        },
+        {
+          "x": 780,
+          "y": -60
+        },
+        {
+          "x": 780,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "from": "nano1:3V3",
+      "to": "ssd13061:VCC",
+      "color": "#e8a33d",
+      "bends": [
+        {
+          "x": 740,
+          "y": 240
+        },
+        {
+          "x": 800,
+          "y": 160
+        },
+        {
+          "x": 740,
+          "y": 60
+        },
+        {
+          "x": 820,
+          "y": 0
+        }
+      ]
+    }
+  ],
+  "projects": {
+    "*": {
+      "files": {
+        "sketch.ino": "// Mokxi.\n// This circuit has no board, so Run simulates the parts only.\n// Add a board and pick a program in its Firmware panel: the editor then shows\n// that program's source, and Run builds what you type here for that board.\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(500);\n  digitalWrite(13, LOW);\n  delay(500);\n}\n"
+      },
+      "main": "sketch.ino"
+    },
+    "nano1": {
+      "files": {
+        "sketch.ino": "\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\n#define SCREEN_WIDTH 128\n#define SCREEN_HEIGHT 64\n#define OLED_ADDR 0x3C\n\nAdafruit_SSD1306 display(\n  SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1\n);\n\n// Set current time before uploading\nconst int SET_HOUR = 21;    // 9 PM\nconst int SET_MINUTE = 0;\nconst int SET_SECOND = 0;\n\nconst char MY_NAME[] = \"SAYED\";\n\nenum Emotion {\n  HAPPY, SAD, ANGRY, SLEEPY, SURPRISED,\n  LOVE, SUSPICIOUS, NEUTRAL, WINK,\n  EMOTION_COUNT\n};\n\nconst char* emotionNames[] = {\n  \"HAPPY\", \"SAD\", \"ANGRY\", \"SLEEPY\",\n  \"SURPRISED\", \"LOVE\", \"SUSPICIOUS\",\n  \"NEUTRAL\", \"WINK\"\n};\n\nint emotion = 0;\n\n// Start with clock visible\nint mode = 1;  // 0 = eyes, 1 = clock\n\nunsigned long startMillis;\nunsigned long lastModeChange;\nunsigned long lastEmotionChange;\nunsigned long lastBlink;\nunsigned long blinkStarted;\n\nbool blinking = false;\n\n// ---------------- EYES ----------------\n\nvoid drawEye(int x, int y, int w, int h,\n             bool closed, int px, int py) {\n  if (closed) {\n    display.drawLine(\n      x, y + h / 2, x + w, y + h / 2,\n      SSD1306_WHITE\n    );\n    return;\n  }\n\n  display.fillRoundRect(\n    x, y, w, h, 7, SSD1306_WHITE\n  );\n\n  display.fillCircle(\n    x + w / 2 + px,\n    y + h / 2 + py,\n    4, SSD1306_BLACK\n  );\n}\n\nvoid drawFace() {\n  display.clearDisplay();\n\n  int lx = 20, rx = 78;\n  int y = 20, w = 30, h = 25;\n  int px = 0, py = 0;\n\n  bool leftClosed = blinking;\n  bool rightClosed = blinking;\n\n  switch (emotion) {\n    case HAPPY:\n      y = 25;\n      h = 17;\n      break;\n\n    case SAD:\n      display.drawLine(18, 17, 48, 24, SSD1306_WHITE);\n      display.drawLine(80, 24, 110, 17, SSD1306_WHITE);\n      break;\n\n    case ANGRY:\n      display.drawLine(18, 18, 48, 25, SSD1306_WHITE);\n      display.drawLine(80, 25, 110, 18, SSD1306_WHITE);\n      py = 3;\n      break;\n\n    case SLEEPY:\n      y = 28;\n      h = 12;\n      break;\n\n    case SURPRISED:\n      y = 15;\n      h = 32;\n      w = 25;\n      lx = 22;\n      rx = 81;\n      break;\n\n    case LOVE:\n      display.fillCircle(32, 28, 8, SSD1306_WHITE);\n      display.fillCircle(40, 28, 8, SSD1306_WHITE);\n      display.fillTriangle(\n        24, 31, 48, 31, 36, 44, SSD1306_WHITE\n      );\n\n      display.fillCircle(88, 28, 8, SSD1306_WHITE);\n      display.fillCircle(96, 28, 8, SSD1306_WHITE);\n      display.fillTriangle(\n        80, 31, 104, 31, 92, 44, SSD1306_WHITE\n      );\n      break;\n\n    case SUSPICIOUS:\n      y = 25;\n      h = 17;\n      px = 7;\n      break;\n\n    case WINK:\n      leftClosed = true;\n      rightClosed = false;\n      break;\n\n    case NEUTRAL:\n      break;\n  }\n\n  if (emotion != LOVE) {\n    drawEye(lx, y, w, h, leftClosed, px, py);\n    drawEye(rx, y, w, h, rightClosed, px, py);\n  }\n\n  display.setTextSize(1);\n  display.setTextColor(SSD1306_WHITE);\n  display.setCursor(0, 55);\n  display.print(emotionNames[emotion]);\n\n  display.setCursor(104, 55);\n  display.print(\"EYE\");\n\n  display.display();\n}\n\n// ---------------- CLOCK ----------------\n\nvoid drawClock() {\n  unsigned long elapsed =\n    (millis() - startMillis) / 1000UL;\n\n  unsigned long totalSeconds =\n    (unsigned long)SET_HOUR * 3600UL +\n    (unsigned long)SET_MINUTE * 60UL +\n    SET_SECOND + elapsed;\n\n  int hour24 = (totalSeconds / 3600UL) % 24;\n  int minute = (totalSeconds / 60UL) % 60;\n  int second = totalSeconds % 60;\n\n  int hour12 = hour24 % 12;\n  if (hour12 == 0) hour12 = 12;\n\n  display.clearDisplay();\n  display.setTextColor(SSD1306_WHITE);\n\n  display.setTextSize(1);\n  display.setCursor(0, 3);\n  display.print(MY_NAME);\n  display.print(\" - CLOCK\");\n\n  display.drawLine(0, 14, 127, 14, SSD1306_WHITE);\n\n  display.setTextSize(2);\n  display.setCursor(8, 24);\n\n  if (hour12 < 10) display.print('0');\n  display.print(hour12);\n  display.print(':');\n\n  if (minute < 10) display.print('0');\n  display.print(minute);\n  display.print(':');\n\n  if (second < 10) display.print('0');\n  display.print(second);\n\n  display.setTextSize(1);\n  display.setCursor(99, 30);\n  display.print(hour24 >= 12 ?  \"PM\" : \"AM\");\n\n\n  display.display();\n}\n\n// ---------------- SETUP ----------------\n\nvoid setup() {\n  Wire.begin();\n\n  if (!display.begin(\n        SSD1306_SWITCHCAPVCC, OLED_ADDR)) {\n    while (true) {\n      delay(100);\n    }\n  }\n\n  startMillis = millis();\n  lastModeChange = millis();\n  lastEmotionChange = millis();\n  lastBlink = millis();\n\n  // Show clock immediately\n  drawClock();\n}\n\n// ---------------- LOOP ----------------\n\nvoid loop() {\n  unsigned long now = millis();\n\n  // Switch between clock and eyes every 10 seconds\n  if (now - lastModeChange >= 10000UL) {\n    lastModeChange = now;\n    mode = 1 - mode;\n    blinking = false;\n\n    if (mode == 1) {\n      drawClock();\n    } else {\n      drawFace();\n    }\n  }\n\n  // Clock refresh\n  if (mode == 1) {\n    static unsigned long lastClockUpdate = 0;\n\n    if (now - lastClockUpdate >= 250UL) {\n      lastClockUpdate = now;\n      drawClock();\n    }\n  }\n\n  // Animated eyes\n  if (mode == 0) {\n    if (now - lastEmotionChange >= 2000UL) {\n      lastEmotionChange = now;\n      emotion = (emotion + 1) % EMOTION_COUNT;\n      drawFace();\n    }\n\n    if (!blinking && now - lastBlink >= 3000UL) {\n      blinking = true;\n      blinkStarted = now;\n      drawFace();\n    }\n\n    if (blinking && now - blinkStarted >= 150UL) {\n      blinking = false;\n      lastBlink = now;\n      drawFace();\n    }\n  }\n}\n"
+      },
+      "main": "sketch.ino"
+    }
+  }
+}
